@@ -1,3 +1,4 @@
+/*! Last Contact | (c) 2026 Mikhail Kravchenko | https://michael0xf.github.io/lastcontact/ | MIT License */
 (() => {
   "use strict";
 
