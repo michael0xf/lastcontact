@@ -45,6 +45,9 @@
     .loading, .error, .file-load { color: cyan; }
     .file-load { margin-top: 8px; }
     .file-load input { display: block; max-width: 100%; margin-top: 4px; font: inherit; color: cyan; }
+    .search-notice { position: absolute; top: calc(100% + 6px); left: auto; right: 8px; z-index: 21; max-width: calc(100vw - 16px); padding: 5px 9px; box-sizing: border-box; color: #02091d; background: cyan; border: 1px solid cyan; border-radius: 4px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); overflow-wrap: anywhere; pointer-events: none; }
+    .search-notice[hidden] { display: none; }
+    @media (max-width: 700px) { .search-notice { left: 6px; right: 6px; max-width: none; text-align: center; } }
   `;
 
   const ensureStyles = () => {
@@ -200,6 +203,12 @@
 
     started = true;
     ensureStyles();
+    const searchNotice = document.createElement("div");
+    searchNotice.className = "search-notice";
+    searchNotice.setAttribute("role", "status");
+    searchNotice.setAttribute("aria-live", "polite");
+    searchNotice.hidden = true;
+    form.after(searchNotice);
 
     const url = new URL(global.location.href);
     if (url.search) {
@@ -213,6 +222,7 @@
     let lastMatch = null;
     let scrollHashTimer = 0;
     let imageFitFrame = 0;
+    let searchNoticeTimer = 0;
     let versionElement = document.querySelector("[data-viewer-version]");
     if (!versionElement) {
       versionElement = document.createElement("div");
@@ -501,6 +511,18 @@
       global.requestAnimationFrame(() => centerTarget(target));
     };
 
+    const hideSearchNotice = () => {
+      global.clearTimeout(searchNoticeTimer);
+      searchNotice.hidden = true;
+    };
+
+    const showSearchNotice = (query) => {
+      global.clearTimeout(searchNoticeTimer);
+      searchNotice.textContent = `"${query}" not found`;
+      searchNotice.hidden = false;
+      searchNoticeTimer = global.setTimeout(hideSearchNotice, 3000);
+    };
+
     const selectMatch = (query, node, start) => {
       const range = makeRange(node, start, query.length);
       lastMatch = { query: normalize(query), node, start, end: start + query.length };
@@ -600,13 +622,19 @@
         : findFromViewport(query, direction);
       input.blur();
       lastQuery = normalizedQuery;
-      if (match) selectMatch(query, match.node, match.start);
-      else lastMatch = null;
+      if (match) {
+        hideSearchNotice();
+        selectMatch(query, match.node, match.start);
+      } else {
+        lastMatch = null;
+        showSearchNotice(query);
+      }
     };
 
     const resetSearch = () => {
       lastQuery = "";
       lastMatch = null;
+      hideSearchNotice();
     };
 
     const currentPageIndex = () => {

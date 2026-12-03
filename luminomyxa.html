@@ -92,8 +92,11 @@
     .find-bar [data-prev-page], .find-bar [data-next-page] { font-size: 1.6em; line-height: 1; padding-top: 0; padding-bottom: 0; }
     .find-bar input:focus, .find-bar button:focus { outline: 2px solid cyan; outline-offset: 2px; }
     .find-bar button:hover { background: #171c20; }
+    .search-notice { position: absolute; top: calc(100% + 6px); left: auto; right: 8px; z-index: 21; max-width: calc(100vw - 16px); padding: 5px 9px; box-sizing: border-box; color: #02091d; background: cyan; border: 1px solid cyan; border-radius: 4px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); overflow-wrap: anywhere; pointer-events: none; }
+    .search-notice[hidden] { display: none; }
     @media print { body { background: #fff; color: #000; } .fractal-background { display: none; } .page-shell { background: transparent; } .document-scroll { padding: 0; } .document-scroll::after { display: none; } .toolbar-row { display: none !important; } .doc-page { break-after: auto; page-break-after: auto; border-top: 0 !important; margin-bottom: 0; } .doc-page:last-child { break-after: auto; page-break-after: auto; } .page-label { display: none; } }
     @media (max-width: 700px) { body { font-size: 14px; } .document-scroll { padding: 6px; } .doc-page { margin-bottom: 8px; } .find-bar { gap: 2px; padding: 2px; } .find-bar button { min-width: 36px; height: 32px; padding: 5px 4px; } .find-bar [data-prev-page], .find-bar [data-next-page] { padding-top: 0; padding-bottom: 0; } }
+    @media (max-width: 700px) { .search-notice { left: 6px; right: 6px; max-width: none; text-align: center; } }
     @media print { .image-block { width: 100%; margin-left: 0; transform: none; } }
     @media (max-width: 700px) { .image-block { width: calc(100vw - 12px); margin-top: 8px; margin-bottom: 10px; } }
   </style>
@@ -469,11 +472,18 @@
     const halfPageDownButton = document.querySelector("[data-half-page-down]");
     const nextPageButton = document.querySelector("[data-next-page]");
     const root = document.querySelector("[data-pages-root]");
+    const searchNotice = document.createElement("div");
+    searchNotice.className = "search-notice";
+    searchNotice.setAttribute("role", "status");
+    searchNotice.setAttribute("aria-live", "polite");
+    searchNotice.hidden = true;
+    form.after(searchNotice);
     let pages = [];
     let lastQuery = "";
     let lastMatch = null;
     let scrollHashTimer = 0;
     let imageFitFrame = 0;
+    let searchNoticeTimer = 0;
 
     const normalize = (value) => value.toLocaleLowerCase();
     const toolbarOffset = () => Math.ceil(document.querySelector(".toolbar-row").getBoundingClientRect().height) + 4;
@@ -760,6 +770,18 @@
       window.requestAnimationFrame(() => centerTarget(target));
     };
 
+    const hideSearchNotice = () => {
+      window.clearTimeout(searchNoticeTimer);
+      searchNotice.hidden = true;
+    };
+
+    const showSearchNotice = (query) => {
+      window.clearTimeout(searchNoticeTimer);
+      searchNotice.textContent = `"${query}" not found`;
+      searchNotice.hidden = false;
+      searchNoticeTimer = window.setTimeout(hideSearchNotice, 3000);
+    };
+
     const selectMatch = (query, node, start) => {
       const range = makeRange(node, start, query.length);
       lastMatch = {
@@ -883,15 +905,18 @@
       input.blur();
       lastQuery = normalizedQuery;
       if (match) {
+        hideSearchNotice();
         selectMatch(query, match.node, match.start);
       } else {
         lastMatch = null;
+        showSearchNotice(query);
       }
     };
 
     const resetSearch = () => {
       lastQuery = "";
       lastMatch = null;
+      hideSearchNotice();
     };
 
     const currentPageIndex = () => {
