@@ -269,8 +269,8 @@
       .work-link { color: #000; background: transparent; border-color: #aaa; }
     }
   </style>
-  <link rel="stylesheet" href="background-audio.css?v=29">
-  <script src="background-audio.js?v=36" defer></script>
+  <link rel="stylesheet" href="background-audio.css?v=39">
+  <script src="background-audio.js?v=39" defer></script>
 </head>
 <body>
   <main class="author-card">
@@ -361,7 +361,7 @@
       const greeting = document.querySelector("[data-michael-text]");
       if (!greeting) return;
 
-      fetch("michael0xf.txt?v=25", { cache: "no-cache" })
+      fetch("michael0xf.txt?v=39", { cache: "no-cache" })
         .then((response) => {
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           return response.text();
