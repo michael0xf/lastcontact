@@ -3,7 +3,7 @@
   "use strict";
 
   const COLOR_COUNT = 7;
-  const VIEWER_VERSION = 42;
+  const VIEWER_VERSION = 39;
   let started = false;
 
   const styleText = `
@@ -203,27 +203,6 @@
 
     started = true;
     ensureStyles();
-    (() => {
-      const fallback = new URL("./", global.location.href);
-      function backDestination(referrer) {
-        try {
-          const previous = new URL(referrer);
-          if (/^https?:$/.test(previous.protocol)) return previous;
-        } catch {}
-        return fallback;
-      }
-      function followBack(event) {
-        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        if (global.history.length > 1) {
-          event.preventDefault();
-          global.history.back();
-        }
-      }
-      for (const link of document.querySelectorAll(".back-link")) {
-        link.href = backDestination(document.referrer);
-        link.addEventListener("click", followBack);
-      }
-    })();
     const searchNotice = document.createElement("div");
     searchNotice.className = "search-notice";
     searchNotice.setAttribute("role", "status");
