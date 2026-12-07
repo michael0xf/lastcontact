@@ -15,7 +15,7 @@
     .text-block.line-numbered { white-space: normal; overflow-wrap: normal; }
     .line-row { display: grid; grid-template-columns: var(--line-gutter-width) minmax(0, 1fr); column-gap: var(--line-gutter-gap); align-items: start; }
     .line-row-even .line-content { color: lightgreen; }
-    .line-row-color-0 .line-content { color: #AFA0FF; }
+    .line-row-color-0 .line-content { color: #AFE0FF; }
     .line-row-color-1 .line-content { color: #ffee99; }
     .line-row-color-2 .line-content { color: lightgreen; }
     .line-row-color-3 .line-content { color: lightyellow; }
