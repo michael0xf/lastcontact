@@ -123,8 +123,8 @@
 <div class="document-cell">
 <div class="document-scroll" data-document-scroll>
 <footer class="site-footer" aria-label="Дополнительные тексты">
-  <span class="site-footer-links"><a href="michael0xf.html">Привет, чебурашка!</a></span>
-  <span class="viewer-version" data-viewer-version aria-label="Версия просмотрщика">v41</span>
+  <span class="site-footer-links"><a class="back-link">Назад</a><span class="separator" aria-hidden="true">·</span><a href="michael0xf.html">Привет, чебурашка!</a></span>
+  <span class="viewer-version" data-viewer-version aria-label="Версия просмотрщика">v42</span>
 </footer>
 <main data-pages-root>
 <section class="doc-page" id="page-1" data-page="1">
@@ -135,8 +135,8 @@
 <span class="story-continue is-default">&lt;Продолжение вспоминается&gt;</span>
 <time class="document-modified" data-document-modified datetime="2026-08-15T13:43:55-03:00" aria-label="Дата и время изменения текста">15.08.2026, 13:43</time>
 <footer class="site-footer site-footer-bottom" aria-label="Дополнительные тексты">
-  <span class="site-footer-links"><a href="michael0xf.html">Привет, чебурашка!</a></span>
-  <span class="viewer-version" data-viewer-version aria-label="Версия просмотрщика">v41</span>
+  <span class="site-footer-links"><a class="back-link">Назад</a><span class="separator" aria-hidden="true">·</span><a href="michael0xf.html">Привет, чебурашка!</a></span>
+  <span class="viewer-version" data-viewer-version aria-label="Версия просмотрщика">v42</span>
 </footer>
 </div>
 </div>
@@ -1180,6 +1180,30 @@
         window.addEventListener("load", openHashPage, { once: true });
       })
       .catch(renderError);
+  })();
+</script>
+
+<script>
+  (() => {
+    const fallback = new URL("./", location.href);
+    function backDestination(referrer) {
+      try {
+        const previous = new URL(referrer);
+        if (/^https?:$/.test(previous.protocol)) return previous;
+      } catch {}
+      return fallback;
+    }
+    function followBack(event) {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (history.length > 1) {
+        event.preventDefault();
+        history.back();
+      }
+    }
+    for (const link of document.querySelectorAll(".back-link")) {
+      link.href = backDestination(document.referrer);
+      link.addEventListener("click", followBack);
+    }
   })();
 </script>
 </body>
