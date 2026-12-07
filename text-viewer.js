@@ -3,7 +3,7 @@
   "use strict";
 
   const COLOR_COUNT = 7;
-  const VIEWER_VERSION = 42;
+  const VIEWER_VERSION = 44;
   let started = false;
 
   const styleText = `
