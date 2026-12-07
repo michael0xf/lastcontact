@@ -159,7 +159,7 @@
 <div class="document-scroll" data-document-scroll>
 <footer class="site-footer" aria-label="Дополнительные тексты">
   <span class="site-footer-links"><a href="michael0xf.html">Привет, чебурашка!</a></span>
-  <span class="viewer-version" data-viewer-version aria-label="Версия просмотрщика">v41</span>
+  <span class="viewer-version" data-viewer-version aria-label="Версия просмотрщика">v42</span>
 </footer>
 <main data-pages-root>
 <section class="doc-page" id="page-1" data-page="1">
@@ -171,7 +171,7 @@
 <time class="document-modified" data-document-modified datetime="2026-08-21T07:00:44-03:00" aria-label="Дата и время изменения текста">21.08.2026, 07:00</time>
 <footer class="site-footer site-footer-bottom" aria-label="Дополнительные тексты">
   <span class="site-footer-links"><a href="michael0xf.html">Привет, чебурашка!</a></span>
-  <span class="viewer-version" data-viewer-version aria-label="Версия просмотрщика">v41</span>
+  <span class="viewer-version" data-viewer-version aria-label="Версия просмотрщика">v42</span>
 </footer>
 </div>
 </div>
@@ -531,7 +531,28 @@
     const attributePattern = /([^\s=\/<>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gu;
 
     const appendText = (element, text) => {
-      element.append(document.createTextNode(text));
+      // Inline color tags: {c:#RRGGBB}…{/c} (recursive for nesting).
+      const colorTagPattern = /\{c:#([0-9a-fA-F]{6})\}([\s\S]*?)\{\/c\}/g;
+      let lastIndex = 0;
+      let match;
+      while ((match = colorTagPattern.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+          element.append(document.createTextNode(text.slice(lastIndex, match.index)));
+        }
+        const colored = document.createElement("span");
+        colored.className = "txt-c";
+        colored.style.color = `#${match[1]}`;
+        appendText(colored, match[2]);
+        element.append(colored);
+        lastIndex = match.index + match[0].length;
+      }
+      if (lastIndex === 0) {
+        element.append(document.createTextNode(text));
+        return;
+      }
+      if (lastIndex < text.length) {
+        element.append(document.createTextNode(text.slice(lastIndex)));
+      }
     };
 
     const parseImageLine = (line) => {
@@ -599,7 +620,7 @@
 
         const content = document.createElement("span");
         content.className = "line-content";
-        if (displayLine.trimStart().startsWith("|")) content.classList.add("line-content-no-wrap");
+        if (displayLine.replace(/\{c:#[0-9a-fA-F]{6}\}/g, "").replace(/\{\/c\}/g, "").trimStart().startsWith("|")) content.classList.add("line-content-no-wrap");
         appendText(content, displayLine);
 
         row.append(number, content);

@@ -3,7 +3,7 @@
   "use strict";
 
   const COLOR_COUNT = 7;
-  const VIEWER_VERSION = 39;
+  const VIEWER_VERSION = 42;
   let started = false;
 
   const styleText = `
@@ -267,7 +267,28 @@
     };
 
     const appendText = (element, text) => {
-      element.append(document.createTextNode(text));
+      // Inline color tags: {c:#RRGGBB}…{/c} (recursive for nesting).
+      const colorTagPattern = /\{c:#([0-9a-fA-F]{6})\}([\s\S]*?)\{\/c\}/g;
+      let lastIndex = 0;
+      let match;
+      while ((match = colorTagPattern.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+          element.append(document.createTextNode(text.slice(lastIndex, match.index)));
+        }
+        const colored = document.createElement("span");
+        colored.className = "txt-c";
+        colored.style.color = `#${match[1]}`;
+        appendText(colored, match[2]);
+        element.append(colored);
+        lastIndex = match.index + match[0].length;
+      }
+      if (lastIndex === 0) {
+        element.append(document.createTextNode(text));
+        return;
+      }
+      if (lastIndex < text.length) {
+        element.append(document.createTextNode(text.slice(lastIndex)));
+      }
     };
 
     const parseTextLine = (line) => {
@@ -313,7 +334,7 @@
         const content = document.createElement("span");
         content.className = "line-content";
         if (parsedLine.alignment) content.classList.add(`align-${parsedLine.alignment}`);
-        if (displayLine.trimStart().startsWith("|")) {
+        if (displayLine.replace(/\{c:#[0-9a-fA-F]{6}\}/g, "").replace(/\{\/c\}/g, "").trimStart().startsWith("|")) {
           content.classList.add("line-content-no-wrap");
         }
         appendText(content, displayLine);
