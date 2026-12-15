@@ -3,7 +3,7 @@
   "use strict";
 
   const COLOR_COUNT = 7;
-  const VIEWER_VERSION = 46;
+  const VIEWER_VERSION = 47;
   let started = false;
 
   const styleText = `
@@ -47,6 +47,26 @@
     .file-load input { display: block; max-width: 100%; margin-top: 4px; font: inherit; color: cyan; }
     .search-notice { position: absolute; top: calc(100% + 6px); left: auto; right: 8px; z-index: 21; max-width: calc(100vw - 16px); padding: 5px 9px; box-sizing: border-box; color: #02091d; background: cyan; border: 1px solid cyan; border-radius: 4px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4); overflow-wrap: anywhere; pointer-events: none; }
     .search-notice[hidden] { display: none; }
+    .image-block,
+    .image-block img,
+    .doc-page:has(> .image-block),
+    .doc-page:has(> .image-block) * {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .image-block img {
+      -webkit-user-drag: none;
+      user-drag: none;
+    }
+    [data-pages-root],
+    .document-scroll {
+      caret-color: transparent;
+    }
+    input,
+    textarea,
+    [contenteditable="true"] {
+      caret-color: auto;
+    }
     @media (max-width: 700px) { .search-notice { left: 6px; right: 6px; max-width: none; text-align: center; } }
   `;
 
@@ -745,12 +765,35 @@
       const element = document.createElement("img");
       element.src = image.src;
       element.alt = image.alt;
+      element.draggable = false;
+      element.setAttribute("draggable", "false");
       element.loading = "lazy";
       element.decoding = "async";
       element.addEventListener("load", scheduleImageFits);
       block.append(element);
       section.append(block);
       root.append(section);
+    };
+
+    const selectionTouchesImage = (selection) => {
+      if (!selection || !selection.rangeCount) return false;
+      for (let index = 0; index < selection.rangeCount; index += 1) {
+        const range = selection.getRangeAt(index);
+        const nodes = [range.commonAncestorContainer, range.startContainer, range.endContainer];
+        for (const node of nodes) {
+          const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+          if (element?.closest?.(".image-block, .doc-page:has(> .image-block)")) return true;
+        }
+      }
+      return false;
+    };
+
+    const readingLineScroll = () => {
+      const computed = global.getComputedStyle(document.body);
+      const fromLine = Number.parseFloat(computed.lineHeight);
+      if (Number.isFinite(fromLine) && fromLine > 0) return fromLine;
+      const fromSize = Number.parseFloat(computed.fontSize);
+      return Math.max(20, (Number.isFinite(fromSize) ? fromSize : 16) * 1.4);
     };
 
     const renderPages = (text) => {
@@ -832,6 +875,19 @@
     nextPageButton?.addEventListener("click", () => scrollByPageStep(1));
     halfPageUpButton?.addEventListener("click", () => scrollByScreenStep(-1));
     halfPageDownButton?.addEventListener("click", () => scrollByScreenStep(1));
+    document.addEventListener("selectionchange", () => {
+      const selection = global.getSelection();
+      if (selectionTouchesImage(selection)) selection.removeAllRanges();
+    });
+    global.addEventListener("keydown", (event) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.target.closest("input, textarea, select, button, [contenteditable='true']")) return;
+      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+      const selection = global.getSelection();
+      if (selection && !selection.isCollapsed) return;
+      event.preventDefault();
+      global.scrollBy(0, event.key === "ArrowDown" ? readingLineScroll() : -readingLineScroll());
+    });
     global.addEventListener("scroll", () => {
       global.clearTimeout(scrollHashTimer);
       scrollHashTimer = global.setTimeout(syncHashToCurrentPage, 120);

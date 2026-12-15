@@ -34,8 +34,8 @@
     .document-scroll::after { content: ""; display: block; height: calc(100vh - 3rem); }
     .site-footer { position: relative; z-index: 1; display: flex; justify-content: flex-end; width: fit-content; max-width: min(760px, calc(100% - 16px)); margin: 0 auto 10px; padding: 6px 10px; box-sizing: border-box; color: cyan; font-size: 0.875em; line-height: 1.55; }
     .site-footer .viewer-version { flex: 0 0 auto; padding-right: 0.25ch; white-space: nowrap; }
-    .image-block { width: calc(100vw - 16px); margin: 8px 0 10px 50%; transform: translateX(-50%); }
-    .image-block img { display: block; width: 100%; max-width: 100%; height: auto; margin: 0 auto; border: 0; }
+    .image-block { width: calc(100vw - 16px); margin: 8px 0 10px 50%; transform: translateX(-50%); user-select: none; -webkit-user-select: none; }
+    .image-block img { display: block; width: 100%; max-width: 100%; height: auto; margin: 0 auto; border: 0; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; user-drag: none; }
     .image-block.fit-height img { width: auto; max-width: 100%; object-fit: contain; }
     @media (max-width: 700px) {
       body { font-size: 14px; }
@@ -79,7 +79,7 @@
     </div>
     <div class="document-scroll">
       <footer class="site-footer" aria-label="Версия просмотрщика">
-        <span class="viewer-version" data-viewer-version>v46</span>
+        <span class="viewer-version" data-viewer-version>v47</span>
       </footer>
       <main data-pages-root>
         <section class="doc-page" id="page-1" data-page="1">
@@ -89,10 +89,10 @@
       </main>
       <time class="document-modified" data-document-modified datetime="2026-08-20T20:05:25-03:00" aria-label="Дата и время изменения текста">20.08.2026, 20:05</time>
       <footer class="site-footer site-footer-bottom" aria-label="Версия просмотрщика">
-        <span class="viewer-version" data-viewer-version>v46</span>
+        <span class="viewer-version" data-viewer-version>v47</span>
       </footer>
     </div>
   </div>
-  <script src="text-viewer.js?v=42&amp;cache=timestamp-fix"></script>
+  <script src="text-viewer.js?v=47&amp;cache=timestamp-fix"></script>
 </body>
 </html>

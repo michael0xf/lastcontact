@@ -79,9 +79,12 @@
     .line-content:empty::before { content: " "; }
     .align-center .line-content { text-align: center; }
     .align-center { text-align: center; }
-    .image-block { width: calc(100vw - 16px); margin: 8px 0 10px 50%; transform: translateX(-50%); }
-    .image-block img { display: block; width: 100%; max-width: 100%; height: auto; margin: 0 auto; border: 0; }
+    .image-block { width: calc(100vw - 16px); margin: 8px 0 10px 50%; transform: translateX(-50%); user-select: none; -webkit-user-select: none; }
+    .image-block img { display: block; width: 100%; max-width: 100%; height: auto; margin: 0 auto; border: 0; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; user-drag: none; }
     .image-block.fit-height img { width: auto; max-width: 100%; object-fit: contain; }
+    .doc-page:has(> .image-block), .doc-page:has(> .image-block) * { user-select: none; -webkit-user-select: none; }
+    [data-pages-root], .document-scroll { caret-color: transparent; }
+    input, textarea, [contenteditable="true"] { caret-color: auto; }
     .loading, .error { color: cyan; }
     .file-load { margin-top: 8px; color: cyan; }
     .file-load input { display: block; max-width: 100%; margin-top: 4px; font: inherit; color: cyan; }
@@ -124,7 +127,7 @@
 <div class="document-scroll" data-document-scroll>
 <footer class="site-footer" aria-label="Дополнительные тексты">
   <span class="site-footer-links"><a href="michael0xf.html">Привет, чебурашка!</a></span>
-  <span class="viewer-version" data-viewer-version aria-label="Версия просмотрщика">v46</span>
+  <span class="viewer-version" data-viewer-version aria-label="Версия просмотрщика">v47</span>
 </footer>
 <main data-pages-root>
 <section class="doc-page" id="page-1" data-page="1">
@@ -136,7 +139,7 @@
 <time class="document-modified" data-document-modified datetime="2026-08-15T13:43:55-03:00" aria-label="Дата и время изменения текста">15.08.2026, 13:43</time>
 <footer class="site-footer site-footer-bottom" aria-label="Дополнительные тексты">
   <span class="site-footer-links"><a href="michael0xf.html">Привет, чебурашка!</a></span>
-  <span class="viewer-version" data-viewer-version aria-label="Версия просмотрщика">v46</span>
+  <span class="viewer-version" data-viewer-version aria-label="Версия просмотрщика">v47</span>
 </footer>
 </div>
 </div>
@@ -1063,6 +1066,8 @@
       const element = document.createElement("img");
       element.src = image.src;
       element.alt = image.alt;
+      element.draggable = false;
+      element.setAttribute("draggable", "false");
       element.loading = "lazy";
       element.decoding = "async";
       element.addEventListener("load", scheduleImageFits);
@@ -1071,6 +1076,27 @@
       section.append(block);
       root.append(section);
       if (element.complete) scheduleImageFits();
+    };
+
+    const selectionTouchesImage = (selection) => {
+      if (!selection || !selection.rangeCount) return false;
+      for (let index = 0; index < selection.rangeCount; index += 1) {
+        const range = selection.getRangeAt(index);
+        const nodes = [range.commonAncestorContainer, range.startContainer, range.endContainer];
+        for (const node of nodes) {
+          const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+          if (element?.closest?.(".image-block, .doc-page:has(> .image-block)")) return true;
+        }
+      }
+      return false;
+    };
+
+    const readingLineScroll = () => {
+      const computed = window.getComputedStyle(document.body);
+      const fromLine = Number.parseFloat(computed.lineHeight);
+      if (Number.isFinite(fromLine) && fromLine > 0) return fromLine;
+      const fromSize = Number.parseFloat(computed.fontSize);
+      return Math.max(20, (Number.isFinite(fromSize) ? fromSize : 16) * 1.4);
     };
 
     const renderPages = (rawText) => {
@@ -1151,6 +1177,19 @@
     halfPageUpButton.addEventListener("click", () => scrollByScreenStep(-1));
     halfPageDownButton.addEventListener("click", () => scrollByScreenStep(1));
     nextPageButton.addEventListener("click", () => scrollByPageStep(1));
+    document.addEventListener("selectionchange", () => {
+      const selection = window.getSelection();
+      if (selectionTouchesImage(selection)) selection.removeAllRanges();
+    });
+    window.addEventListener("keydown", (event) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.target.closest("input, textarea, select, button, [contenteditable='true']")) return;
+      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+      const selection = window.getSelection();
+      if (selection && !selection.isCollapsed) return;
+      event.preventDefault();
+      window.scrollBy(0, event.key === "ArrowDown" ? readingLineScroll() : -readingLineScroll());
+    });
 
     window.addEventListener("scroll", () => {
       window.clearTimeout(scrollHashTimer);
