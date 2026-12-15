@@ -3,7 +3,7 @@
   "use strict";
 
   const COLOR_COUNT = 7;
-  const VIEWER_VERSION = 47;
+  const VIEWER_VERSION = 48;
   let started = false;
 
   const styleText = `
@@ -66,6 +66,12 @@
     textarea,
     [contenteditable="true"] {
       caret-color: auto;
+    }
+    .site-footer a:focus,
+    .site-footer a:focus-visible,
+    a.story-continue:focus,
+    a.story-continue:focus-visible {
+      outline: none;
     }
     @media (max-width: 700px) { .search-notice { left: 6px; right: 6px; max-width: none; text-align: center; } }
   `;
@@ -788,12 +794,50 @@
       return false;
     };
 
-    const readingLineScroll = () => {
-      const computed = global.getComputedStyle(document.body);
-      const fromLine = Number.parseFloat(computed.lineHeight);
-      if (Number.isFinite(fromLine) && fromLine > 0) return fromLine;
-      const fromSize = Number.parseFloat(computed.fontSize);
-      return Math.max(20, (Number.isFinite(fromSize) ? fromSize : 16) * 1.4);
+    const viewportScrollAmount = (fraction) => {
+      const view = global.innerHeight || document.documentElement.clientHeight || 800;
+      return Math.max(24, view * fraction);
+    };
+
+    const blurReaderChrome = () => {
+      const active = document.activeElement;
+      if (!active || active === document.body || active === document.documentElement) return;
+      if (active.closest?.("input, textarea, [contenteditable='true']")) return;
+      if (typeof active.blur === "function") active.blur();
+    };
+
+    const bindReaderFocusGuard = () => {
+      const bindMouseOnlyLink = (anchor) => {
+        if (!(anchor instanceof HTMLElement) || anchor.dataset.readerFocusBound) return;
+        anchor.dataset.readerFocusBound = "1";
+        anchor.setAttribute("tabindex", "-1");
+        anchor.addEventListener("mousedown", (event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          anchor.focus({ preventScroll: true });
+        });
+      };
+
+      const bindAll = () => {
+        document.querySelectorAll(".site-footer a, a.story-continue").forEach(bindMouseOnlyLink);
+      };
+      bindAll();
+
+      document.addEventListener("mousedown", (event) => {
+        if (event.target.closest("input, textarea, button, [contenteditable='true']")) return;
+        if (event.target.closest(".site-footer a, a.story-continue")) return;
+        blurReaderChrome();
+      }, true);
+
+      document.addEventListener("focusin", (event) => {
+        const anchor = event.target.closest?.(".site-footer a, a.story-continue");
+        if (!anchor) return;
+        const x = global.scrollX;
+        const y = global.scrollY;
+        global.requestAnimationFrame(() => {
+          if (global.scrollX !== x || global.scrollY !== y) global.scrollTo(x, y);
+        });
+      });
     };
 
     const renderPages = (text) => {
@@ -870,23 +914,49 @@
       runFind("down");
     });
     input.addEventListener("input", resetSearch);
-    findUpButton?.addEventListener("click", () => runFind("up"));
-    prevPageButton?.addEventListener("click", () => scrollByPageStep(-1));
-    nextPageButton?.addEventListener("click", () => scrollByPageStep(1));
-    halfPageUpButton?.addEventListener("click", () => scrollByScreenStep(-1));
-    halfPageDownButton?.addEventListener("click", () => scrollByScreenStep(1));
+    findUpButton?.addEventListener("click", () => {
+      runFind("up");
+      findUpButton.blur();
+    });
+    prevPageButton?.addEventListener("click", () => {
+      scrollByPageStep(-1);
+      prevPageButton.blur();
+    });
+    nextPageButton?.addEventListener("click", () => {
+      scrollByPageStep(1);
+      nextPageButton.blur();
+    });
+    halfPageUpButton?.addEventListener("click", () => {
+      scrollByScreenStep(-1);
+      halfPageUpButton.blur();
+    });
+    halfPageDownButton?.addEventListener("click", () => {
+      scrollByScreenStep(1);
+      halfPageDownButton.blur();
+    });
     document.addEventListener("selectionchange", () => {
       const selection = global.getSelection();
       if (selectionTouchesImage(selection)) selection.removeAllRanges();
     });
+    bindReaderFocusGuard();
     global.addEventListener("keydown", (event) => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.target.closest("input, textarea, select, button, [contenteditable='true']")) return;
-      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+      const key = event.key;
+      let delta = 0;
+      if (key === "ArrowDown" && !event.shiftKey) delta = viewportScrollAmount(0.1);
+      else if (key === "ArrowUp" && !event.shiftKey) delta = -viewportScrollAmount(0.1);
+      else if (key === "PageDown" && !event.shiftKey) delta = viewportScrollAmount(0.9);
+      else if (key === "PageUp" && !event.shiftKey) delta = -viewportScrollAmount(0.9);
+      else if ((key === " " || key === "Spacebar") && !event.shiftKey) delta = viewportScrollAmount(0.9);
+      else if ((key === " " || key === "Spacebar") && event.shiftKey) delta = -viewportScrollAmount(0.9);
+      else return;
+      if ((key === "ArrowUp" || key === "ArrowDown") && event.shiftKey) return;
       const selection = global.getSelection();
-      if (selection && !selection.isCollapsed) return;
+      if ((key === "ArrowUp" || key === "ArrowDown") && selection && !selection.isCollapsed) return;
       event.preventDefault();
-      global.scrollBy(0, event.key === "ArrowDown" ? readingLineScroll() : -readingLineScroll());
+      blurReaderChrome();
+      global.scrollBy(0, delta);
     });
     global.addEventListener("scroll", () => {
       global.clearTimeout(scrollHashTimer);
